@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MPL-2.0"
+
+[workspace.dependencies]
+vera-font = { path = "crates/vera-font" }
+vera-parser = { path = "crates/vera-parser" }
+vera-validation = { path = "crates/vera-validation" }
+vera-xmp = { path = "crates/vera-xmp" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+opt-level = 1

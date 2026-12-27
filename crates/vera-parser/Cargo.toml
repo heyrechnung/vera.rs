@@ -1,0 +1,16 @@
+[package]
+name = "vera-parser"
+description = "PDF object parser, ported from veraPDF-parser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aes = "0.9"
+cbc = "0.2"
+md-5 = "0.11"
+sha2 = "0.11"
+zlib-rs = { version = "0.6.10", default-features = false, features = ["rust-allocator"] }
+
+[lints]
+workspace = true

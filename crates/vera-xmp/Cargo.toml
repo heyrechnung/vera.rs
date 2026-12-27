@@ -1,0 +1,9 @@
+[package]
+name = "vera-xmp"
+description = "XMP reader, ported from the xmp-core module of veraPDF-library"
+version.workspace = true
+edition.workspace = true
+license = "MPL-2.0 AND BSD-3-Clause"
+
+[lints]
+workspace = true

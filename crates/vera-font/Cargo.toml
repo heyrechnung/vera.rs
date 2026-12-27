@@ -1,0 +1,16 @@
+[package]
+name = "vera-font"
+version.workspace = true
+edition.workspace = true
+license = "MPL-2.0 AND BSD-3-Clause"
+include = ["src/**", "data/**", "build.rs", "LICENSE", "NOTICE", "Cargo.toml"]
+
+[dependencies]
+miniz_oxide = "0.8"
+vera-parser = { workspace = true }
+
+[build-dependencies]
+miniz_oxide = "0.8"
+
+[lints]
+workspace = true

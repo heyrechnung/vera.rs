@@ -64,7 +64,7 @@ impl Limits {
             max_read_bytes: scaled(128 << 20, 32),
             max_stream_bytes: scaled(32 << 20, 32),
             max_total_bytes: scaled(128 << 20, 64),
-            max_memory_bytes: scaled(160 << 20, 48),
+            max_memory_bytes: scaled(512 << 20, 48),
             max_steps: scaled(4_000_000, 30),
         }
     }

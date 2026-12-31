@@ -114,8 +114,8 @@ impl PredictorDecode {
                 }
             }
             12 => {
-                for (index, byte) in line.iter_mut().enumerate() {
-                    *byte = byte.wrapping_add(previous(index));
+                for (byte, up) in line.iter_mut().zip(&self.previous_line) {
+                    *byte = byte.wrapping_add(*up);
                 }
             }
             13 => {
@@ -194,6 +194,31 @@ impl InFilter for PredictorDecode {
             }
         }
         Ok(Some(filled))
+    }
+
+    fn take_decoded(&mut self, buffer: &mut [u8]) -> usize {
+        if self.stream_ended {
+            return 0;
+        }
+        if let Some(extra) = self.extra_bytes {
+            let start = self.line_length - extra;
+            let count = extra.min(buffer.len());
+            buffer[..count].copy_from_slice(&self.previous_line[start..start + count]);
+            self.extra_bytes = Some(extra - count);
+            return count;
+        }
+        if self.predictor != 1 {
+            return 0;
+        }
+        // with the last byte, `decode` also fetches the next block
+        let available = usize::try_from(self.buffer.size() - 1).unwrap_or(0);
+        match self.buffer.pop_array(available.min(buffer.len())) {
+            Ok(Some(bytes)) => {
+                buffer[..bytes.len()].copy_from_slice(bytes);
+                bytes.len()
+            }
+            _ => 0,
+        }
     }
 
     /// As in Java, the previous line and its undelivered bytes stay.

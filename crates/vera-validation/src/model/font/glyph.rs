@@ -7,6 +7,7 @@
 // GFGlyph.java, GFCIDGlyph.java, PUAHelper.java, GFIDGenerator.java
 
 use std::collections::HashMap;
+use std::fmt::Write;
 use std::rc::Rc;
 
 use vera_parser::Result;
@@ -19,6 +20,9 @@ use crate::pd::font::{FontCaches, PdFont};
 use crate::{Flavour, PdfSpecification};
 
 const NOTDEF: &str = ".notdef";
+
+/// Longest text of a [`GlyphKey`] in a glyph ID, with the separators.
+const KEY_LENGTH: usize = 64;
 
 /// The parts of a glyph ID that follow the font.
 #[derive(Debug, Clone, Copy)]
@@ -217,11 +221,17 @@ impl<C: FontContext> ModelObject<C> for Glyph<C> {
             is_real_content,
         } = self.key;
         let marked_content = marked_content.map_or_else(String::new, |id| id.to_string());
-        Some(format!(
-            "{} {} {code} {rendering_mode} {marked_content} {structure_element_hash} {is_real_content}",
-            self.font.id(),
-            self.font.name().as_deref().unwrap_or("null"),
-        ))
+        let font_id = self.font.id();
+        let font_name = self.font.name();
+        let font_name = font_name.as_deref().unwrap_or("null");
+        // long texts use many glyphs, so avoid growing the string
+        let mut id = String::with_capacity(font_id.len() + font_name.len() + KEY_LENGTH);
+        write!(
+            id,
+            "{font_id} {font_name} {code} {rendering_mode} {marked_content} {structure_element_hash} {is_real_content}",
+        )
+        .ok()?;
+        Some(id)
     }
 
     fn has_local_id(&self) -> bool {

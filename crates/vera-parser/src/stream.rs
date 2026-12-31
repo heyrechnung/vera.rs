@@ -26,7 +26,7 @@ pub trait ByteStream: Send {
     /// `InputStream.read(byte[], int, int)`: loops over `read()` and hides an
     /// `IOException` that occurs after the first byte.
     fn read_array(&mut self, buffer: &mut [u8]) -> Result<Option<usize>> {
-        read_bytewise(buffer, || self.read_byte())
+        read_bytewise(buffer, |rest| Ok(store_byte(self.read_byte()?, rest)))
     }
 
     /// `read(byte[] buffer)`: filters treat it like [`read`](Self::read), all
@@ -55,22 +55,28 @@ pub trait ParserStream: ByteStream {
     fn is_eof(&self) -> bool;
 }
 
+/// Fills `buffer` with `next`, which gets the free part and returns how many
+/// bytes it has written, at least one.
 pub(crate) fn read_bytewise(
     buffer: &mut [u8],
-    mut next: impl FnMut() -> Result<Option<u8>>,
+    mut next: impl FnMut(&mut [u8]) -> Result<Option<usize>>,
 ) -> Result<Option<usize>> {
     let mut count = 0;
-    for slot in buffer {
-        match next() {
-            Ok(Some(byte)) => *slot = byte,
+    while count < buffer.len() {
+        match next(&mut buffer[count..]) {
+            Ok(Some(added)) => count += added,
             Ok(None) if count == 0 => return Ok(None),
             Ok(None) => break,
             Err(error) if count > 0 && error.is_io() => break,
             Err(error) => return Err(error),
         }
-        count += 1;
     }
     Ok(Some(count))
+}
+
+pub(crate) fn store_byte(byte: Option<u8>, buffer: &mut [u8]) -> Option<usize> {
+    buffer[0] = byte?;
+    Some(1)
 }
 
 /// `ASInputStreamWrapper`: `read_buffer` ends up in `read_array`, even if the

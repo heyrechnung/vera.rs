@@ -26,7 +26,7 @@ pub use run_length::RunLengthDecode;
 use std::sync::Arc;
 
 use crate::limits::Budget;
-use crate::stream::{ByteStream, StreamWrapper, UndecodedStream, read_bytewise};
+use crate::stream::{ByteStream, StreamWrapper, UndecodedStream, read_bytewise, store_byte};
 use crate::{Error, Result};
 
 /// `ASBufferedInFilter.BF_BUFFER_SIZE`
@@ -40,7 +40,16 @@ pub trait InFilter: Send {
 
     /// `read(byte[] buffer, int off, int len)`
     fn decode_array(&mut self, buffer: &mut [u8]) -> Result<Option<usize>> {
-        read_bytewise(buffer, || self.read_byte())
+        read_bytewise(buffer, |rest| match self.take_decoded(rest) {
+            0 => Ok(store_byte(self.read_byte()?, rest)),
+            count => Ok(Some(count)),
+        })
+    }
+
+    /// Copies the next bytes if they are already decoded, exactly as that many
+    /// calls of `read_byte` would. May copy fewer than there are.
+    fn take_decoded(&mut self, _buffer: &mut [u8]) -> usize {
+        0
     }
 
     /// `reset()`

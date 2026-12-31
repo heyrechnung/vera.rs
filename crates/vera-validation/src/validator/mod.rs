@@ -26,7 +26,7 @@ pub use result::{Check, NotCheckedReason, RuleSummary, ValidationResult, Validat
 /// `BaseValidator.MAX_CHECKS_NUMBER`
 const MAX_LISTED_CHECKS: usize = 10_000;
 
-const RECENT_PLANS: usize = 64;
+const RECENT_PLANS: usize = 1024;
 
 const VISIT_STEPS: u64 = 3;
 /// Estimated bytes of an object on the stack.
@@ -251,7 +251,7 @@ impl<C> Run<'_, C> {
     }
 
     fn plan(&mut self, object_type: &'static str) -> Result<Rc<TypePlan>> {
-        let slot = object_type.as_ptr().addr() / size_of::<usize>() % RECENT_PLANS;
+        let slot = object_type.as_ptr().addr() % RECENT_PLANS;
         if let Some((name, plan)) = &self.recent_plans[slot]
             && std::ptr::eq(*name, object_type)
         {
